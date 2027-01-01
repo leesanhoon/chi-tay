@@ -1,5 +1,5 @@
 # Xem Chỉ Tay: yêu cầu ban đầu
-Trạng thái: bản mẫu, chờ Hoon duyệt. Chưa có camera thật, chưa có máy chủ.
+Trạng thái: Hoon duyệt bản mẫu 01/01/2027, đã làm bản thật. Xem README.md.
 
 ## Luồng
 Trang chủ > giới tính, tay thuận > chụp tay trái > chụp tay phải > xem lại > đang xem > kết quả.

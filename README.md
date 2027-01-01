@@ -1,7 +1,12 @@
 # Xem Chỉ Tay
 
-Bản mẫu bấm được: https://chitay.tanninh.id.vn (thư mục `prototype/`). Yêu cầu: `docs/yeu-cau-ban-dau.md`.
+https://chitay.tanninh.id.vn : chụp hai bàn tay bằng camera, Claude Opus 5.6 (high) đọc chỉ tay theo dân gian, vẽ từng đường lên ảnh.
 
-Kiểm tra: `python test/shots.py <url> <thư-mục-ảnh>` (cần Playwright).
+- `site/`: web tĩnh, GitHub Pages tự đăng khi push. Nhận bàn tay ngay trong trình duyệt bằng MediaPipe (`site/vendor/`, Apache-2.0).
+- `server/server.py`: máy chủ AI, systemd --user `chitay-api` cổng 8110, ra ngoài qua chitay-api.tanninh.id.vn. Gọi Claude qua Hermes, xoá ảnh và phiên ngay khi đọc xong.
+- `.secrets/ai.json`: mã truy cập và `daily_limit` (lượt mỗi ngày). Sửa xong thì `systemctl --user restart chitay-api`.
+- Link mở sẵn mã: `https://chitay.tanninh.id.vn/#ma=<mã>`
 
-Ảnh bàn tay: Eyefive45, Wikimedia Commons, CC BY-SA 4.0, đã tách nền và lật gương; ảnh phái sinh giữ cùng giấy phép.
+Kiểm tra cả luồng với AI thật (tốn một lượt): `python test/e2e.py <url> <thư-mục-ra> <camera-giả.y4m> [ảnh-trái ảnh-phải]`.
+
+Ảnh mẫu: Eyefive45, Wikimedia Commons, CC BY-SA 4.0, đã tách nền; ảnh phái sinh giữ cùng giấy phép.

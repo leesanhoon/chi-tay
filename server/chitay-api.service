@@ -1,0 +1,14 @@
+[Unit]
+Description=Xem Chi Tay - AI doc chi tay (chitay-api.tanninh.id.vn, projects/chi-tay/server, port 8110)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/projects/chi-tay
+Environment=TMPDIR=%h/.hermes/cache/scratch
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 server/server.py --port 8110
+Restart=always
+MemoryMax=2G
+
+[Install]
+WantedBy=default.target
