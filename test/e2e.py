@@ -10,18 +10,19 @@ with sync_playwright() as p:
     g.goto(U+'/#ma=linkcu');g.wait_for_selector('.home');assert 'linkcu' not in g.url
     g.click('text=Bắt đầu xem');[g.click(f'.chon label:has-text("{x}")') for x in('Tình duyên','Tiền bạc','Gia đình')];assert g.locator('form [type=checkbox]:disabled').count()==3;g.click('.chon label:has-text("Gia đình")');g.fill('#hoi','Tôi nên làm gì để vợ chồng bớt cãi nhau?');g.screenshot(path=O+'/1-form.png',full_page=True);g.click('text=Mở camera')
     t=time.time();tt=set()
-    for h in('trai','phai'):
-        g.wait_for_url('**#chup-'+h)
-        if F: g.set_input_files('#tep',F[0 if h=='trai' else 1]);g.wait_for_url(lambda u:'chup-'+h not in u,timeout=60000);continue
-        k=0
-        while 'chup-'+h in g.url:
-            try:
-                s=tuple(g.locator('.kt b').all_inner_texts())
-                if s not in tt: tt.add(s);print(round(time.time()-t,1),h,s)
-                if s[1:2]==('Được',) and not k:g.screenshot(path=O+f'/2-cam-{h}.png');k=1
-            except Exception:pass
-            g.wait_for_timeout(150)
-            assert time.time()-t<90
+    if F:
+        for h in('trai','phai'):
+            g.wait_for_url('**#chup-'+h);g.set_input_files('#tep',F[0 if h=='trai' else 1]);g.wait_for_url(lambda u:'chup-'+h not in u,timeout=60000)
+    # tay nào lên hình trước thì web chụp tay đó trước
+    cho=set()
+    while 'xem-lai' not in g.url:
+        try:
+            s=(g.inner_text('h1',timeout=500),*g.locator('.kt b').all_inner_texts())
+            if s not in tt: tt.add(s);print(round(time.time()-t,1),s,flush=True)
+            if s[2] in('Tay trái','Tay phải') and s[2] not in cho: cho.add(s[2]);g.screenshot(path=O+f'/2-cam-{len(cho)}.png')
+        except Exception:pass
+        g.wait_for_timeout(150)
+        assert time.time()-t<120
     g.wait_for_url('**#xem-lai');g.wait_for_timeout(500);g.screenshot(path=O+'/3-duyet.png',full_page=True);print('canh bao:',g.locator('.duyet em').all_inner_texts())
     t=time.time();g.click('#xem');g.wait_for_url('**#dang-xem',timeout=60000);g.wait_for_timeout(2500);g.screenshot(path=O+'/4-doi.png')
     g.reload();g.wait_for_url('**#ket-qua',timeout=400000);print('AI giay:',round(time.time()-t))
