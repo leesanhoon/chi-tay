@@ -1,6 +1,6 @@
 # Xem Chỉ Tay
 
-https://chitay.tanninh.id.vn : chụp hai bàn tay bằng camera, Claude Opus 5.6 (high) đọc chỉ tay theo dân gian, vẽ từng đường lên ảnh.
+https://tuvi.tanninh.id.vn : chụp hai bàn tay bằng camera, Claude Opus 5.6 (high) đọc chỉ tay theo dân gian, vẽ từng đường lên ảnh.
 
 - `site/`: web tĩnh, GitHub Pages tự đăng khi push. Nhận bàn tay ngay trong trình duyệt bằng MediaPipe (`site/vendor/`, Apache-2.0).
 - `server/server.py`: máy chủ AI, systemd --user `chitay-api` cổng 8110, ra ngoài qua chitay-api.tanninh.id.vn. Gọi Claude qua Hermes, xoá ảnh và phiên ngay khi đọc xong.

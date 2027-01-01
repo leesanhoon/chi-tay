@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(ROOT, '.secrets', 'ai.json')))
 USAGE_F = os.path.join(ROOT, '.secrets', 'usage.json')
-ORIGINS = {'https://chitay.tanninh.id.vn', 'http://127.0.0.1:8137'}
+ORIGINS = {'https://tuvi.tanninh.id.vn', 'https://chitay.tanninh.id.vn', 'http://127.0.0.1:8137'}
 HERMES = os.path.expanduser('~/.local/bin/hermes')
 MODEL = 'claude-opus-5-6'
 IDS = ['sinh_dao', 'tri_dao', 'tam_dao', 'dinh_menh', 'hon_nhan', 'thai_duong']
