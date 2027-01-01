@@ -8,7 +8,7 @@ with sync_playwright() as p:
     c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,permissions=['camera'],accept_downloads=True);g=c.new_page();er=[]
     g.on('pageerror',lambda e:er.append(str(e)));g.on('console',lambda m:er.append(m.text) if m.type=='error' else None)
     g.goto(U+'/#ma=linkcu');g.wait_for_selector('.home');assert 'linkcu' not in g.url
-    g.click('text=Bắt đầu xem');g.screenshot(path=O+'/1-form.png',full_page=True);g.click('text=Mở camera')
+    g.click('text=Bắt đầu xem');[g.click(f'.chon label:has-text("{x}")') for x in('Tình duyên','Tiền bạc','Gia đình')];assert g.locator('form [type=checkbox]:disabled').count()==3;g.click('.chon label:has-text("Gia đình")');g.fill('#hoi','Tôi nên làm gì để vợ chồng bớt cãi nhau?');g.screenshot(path=O+'/1-form.png',full_page=True);g.click('text=Mở camera')
     t=time.time();tt=set()
     for h in('trai','phai'):
         g.wait_for_url('**#chup-'+h)
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     t=time.time();g.click('#xem');g.wait_for_url('**#dang-xem',timeout=60000);g.wait_for_timeout(2500);g.screenshot(path=O+'/4-doi.png')
     g.reload();g.wait_for_url('**#ket-qua',timeout=400000);print('AI giay:',round(time.time()-t))
     g.wait_for_timeout(900);g.screenshot(path=O+'/5-kq-dt.png',full_page=True)
-    d=g.evaluate("JSON.parse(localStorage['chitay.ketqua'])");json.dump(d,open(O+'/kq.json','w'),ensure_ascii=False)
+    d=g.evaluate("JSON.parse(localStorage['chitay.ketqua'])");json.dump(d,open(O+'/kq.json','w'),ensure_ascii=False);assert len(d['answers'])>=3,d['answers'];assert g.locator('.dap').count()==len(d['answers']);print([x['topic'] for x in d['answers']])
     for n in('tam_dao','tri_dao'):g.click(f'.ds [data-l={n}]')
     g.set_viewport_size({'width':1920,'height':1080})
     for h in('trai','phai'):g.click(f'.tab [data-t={h}]');g.wait_for_timeout(500);g.screenshot(path=O+f'/6-kq-{h}.png')
