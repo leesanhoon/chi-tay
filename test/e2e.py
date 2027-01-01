@@ -3,13 +3,11 @@ python test/e2e.py <url> <thư-mục-ra> <cam.y4m> [tệp-trái tệp-phải]"""
 import json,os,sys,time
 from playwright.sync_api import sync_playwright
 U,O,CAM=sys.argv[1:4];F=sys.argv[4:];os.makedirs(O,exist_ok=True)
-MA=json.load(open(os.path.join(os.path.dirname(__file__),'../.secrets/ai.json')))['codes'][0]
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.path.expanduser('~/.cache/ms-playwright/chromium-1254/chrome-linux64/chrome'),args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+os.path.abspath(CAM)])
     c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,permissions=['camera'],accept_downloads=True);g=c.new_page();er=[]
     g.on('pageerror',lambda e:er.append(str(e)));g.on('console',lambda m:er.append(m.text) if m.type=='error' else None)
-    g.goto(U);g.click('text=Bắt đầu xem');g.fill('#ma','saima');g.click('text=Mở camera');g.wait_for_selector('.loi:has-text("chưa đúng")');er.clear()
-    g.goto(U+'/#ma='+MA);g.wait_for_selector('.home');assert MA not in g.url
+    g.goto(U+'/#ma=linkcu');g.wait_for_selector('.home');assert 'linkcu' not in g.url
     g.click('text=Bắt đầu xem');g.screenshot(path=O+'/1-form.png',full_page=True);g.click('text=Mở camera')
     t=time.time();tt=set()
     for h in('trai','phai'):

@@ -2,12 +2,11 @@
 """Xem Chỉ Tay: nhận hai ảnh lòng bàn tay, hỏi Claude Opus 5.6 (high) qua Hermes, trả JSON.
 
 GET  /api/ping            {"ok":true}
-GET  /api/check           kiểm mã truy cập (header X-Code)
 POST /api/read            {"gioi","thuan","trai":dataURL,"phai":dataURL} -> {"id"}   (ảnh đã kẻ lưới 10x10)
 GET  /api/job/<id>        {"state":"run|done|fail","steps":{"trai","phai","so"},"result"|"error","tay"}
-Mã ở .secrets/ai.json: {"codes":[...],"daily_limit":30}. Ảnh và phiên Hermes bị xoá ngay khi đọc xong.
+Mở cho mọi người. Giới hạn ở .secrets/ai.json: {"daily_limit":30,"per_ip":5} lượt mỗi ngày. Ảnh và phiên Hermes bị xoá ngay khi đọc xong.
 """
-import base64, json, os, re, secrets, subprocess, sys, tempfile, threading, time
+import base64, hashlib, ipaddress, json, os, re, secrets, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -20,7 +19,7 @@ MODEL = 'claude-opus-5-6'
 IDS = ['sinh_dao', 'tri_dao', 'tam_dao', 'dinh_menh', 'hon_nhan', 'thai_duong']
 JOBS, MU = {}, threading.Lock()
 RUN = threading.Semaphore(2)
-BAD = {}
+MUOI = CFG['muoi']
 CAM = ('Viết tiếng Việt có dấu, lời thường, ấm áp, xưng hô "bạn". Không phán tuổi thọ, bệnh tật, tai hoạ, ly hôn, '
        'không hứa chắc tiền bạc. Không dùng dấu gạch ngang dài.')
 P_TAY = '''Bạn là người xem chỉ tay theo lối dân gian Việt Nam. Ảnh được gửi là lòng bàn tay {ten} của người {gioi}, ngón tay hướng lên. Trên ảnh có kẻ lưới mờ màu lơ chia ảnh thành 10 cột, 10 hàng bằng nhau (mỗi ô = 0.1, có ghi số ở mép) để bạn đọc toạ độ; lưới không phải chỉ tay.
@@ -121,8 +120,8 @@ def chay(job, anh, gioi, thuan):
         print('xong', job['state'], job.get('error', ''), int(time.time() - t), 's', file=sys.stderr, flush=True)
 
 
-def dung_luot():
-    """Giữ một lượt trong ngày. False nếu hết."""
+def dung_luot(mang):
+    """Giữ một lượt trong ngày. Trả câu báo lỗi nếu hết lượt."""
     day = time.strftime('%Y-%m-%d')
     try:
         u = json.load(open(USAGE_F))
@@ -130,12 +129,14 @@ def dung_luot():
         u = {}
     if u.get('day') != day:
         u = {'day': day, 'n': 0}
-    lim = CFG.get('daily_limit')
+    m = u.setdefault('mang', {})
+    lim, rieng = CFG.get('daily_limit'), CFG.get('per_ip')
     if lim and u['n'] >= lim:
-        return False
-    u['n'] += 1
+        return 'Hôm nay đã hết lượt xem, mai quay lại nhé'
+    if rieng and m.get(mang, 0) >= rieng:
+        return 'Bạn đã xem hết lượt hôm nay, mai quay lại nhé'
+    u['n'] += 1; m[mang] = m.get(mang, 0) + 1
     json.dump(u, open(USAGE_F, 'w'))
-    return True
 
 
 class H(BaseHTTPRequestHandler):
@@ -146,7 +147,7 @@ class H(BaseHTTPRequestHandler):
         if o in ORIGINS:
             self.send_header('Access-Control-Allow-Origin', o)
             self.send_header('Vary', 'Origin')
-            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Code')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type')
             self.send_header('Access-Control-Max-Age', '86400')
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
@@ -156,22 +157,16 @@ class H(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.reply(204)
 
-    def vao(self):
-        ip = self.headers.get('CF-Connecting-IP', self.client_address[0]); now = time.time()
-        with MU:
-            sai = [t for t in BAD.get(ip, []) if now - t < 600]
-            if len(sai) >= 15:
-                self.reply(429, {'error': 'Nhập sai nhiều lần, đợi 10 phút rồi thử lại'}); return False
-            if self.headers.get('X-Code', '').strip().lower() in CFG['codes']:
-                return True
-            BAD[ip] = sai + [now]
-        self.reply(401, {'error': 'Mã truy cập chưa đúng'}); return False
+    def mang(self):
+        """Băm địa chỉ mạng của người xem (IPv6 gộp theo /64), không lưu địa chỉ thật."""
+        ip = ipaddress.ip_address(self.headers.get('CF-Connecting-IP') or self.client_address[0])
+        if ip.version == 6:
+            ip = ipaddress.ip_network((ip, 64), strict=False)
+        return hashlib.sha256((time.strftime('%F') + MUOI + str(ip)).encode()).hexdigest()[:16]
 
     def do_GET(self):
         if self.path == '/api/ping':
             return self.reply(200, {'ok': True})
-        if self.path == '/api/check':
-            return self.reply(200, {'ok': True}) if self.vao() else None
         m = re.fullmatch(r'/api/job/([\w-]{20,40})', self.path)
         j = JOBS.get(m.group(1)) if m else None
         if not j:
@@ -186,8 +181,6 @@ class H(BaseHTTPRequestHandler):
             self.close_connection = True
             return self.reply(413, {'error': 'Ảnh quá lớn'})
         body = self.rfile.read(n)
-        if not self.vao():
-            return
         try:
             d = json.loads(body); anh = {}
             for k in ('trai', 'phai'):
@@ -196,14 +189,16 @@ class H(BaseHTTPRequestHandler):
                 anh[k] = raw
         except Exception:
             return self.reply(400, {'error': 'Ảnh không hợp lệ'})
+        mang = self.mang()
         with MU:
             now = time.time()
             for k in [k for k, v in JOBS.items() if now - v['t'] > 3600]:
                 del JOBS[k]
             if sum(v['state'] == 'run' for v in JOBS.values()) >= 6:
                 return self.reply(503, {'error': 'Đang có nhiều người xem, thử lại sau một phút'})
-            if not dung_luot():
-                return self.reply(429, {'error': 'Hôm nay đã hết lượt xem, mai quay lại nhé'})
+            het = dung_luot(mang)
+            if het:
+                return self.reply(429, {'error': het})
             i = secrets.token_urlsafe(18)
             job = JOBS[i] = {'state': 'run', 't': now, 'steps': {'trai': False, 'phai': False, 'so': False}}
         threading.Thread(target=chay, args=(job, anh, 'nu' if d.get('gioi') == 'nu' else 'nam', d.get('thuan')), daemon=True).start()
