@@ -1,0 +1,22 @@
+{
+  "name": "tuvi",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@nhatnguyet/tu-vi": "0.4.0"
+  },
+  "devDependencies": {
+    "iztro": "2.7.1"
+  }
+}
