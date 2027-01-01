@@ -20,18 +20,23 @@ IDS = ['sinh_dao', 'tri_dao', 'tam_dao', 'dinh_menh', 'hon_nhan', 'thai_duong']
 JOBS, MU = {}, threading.Lock()
 RUN = threading.Semaphore(2)
 MUOI = CFG['muoi']
-CAM = ('Viết tiếng Việt có dấu, lời thường, ấm áp, xưng hô "bạn". Không phán tuổi thọ, bệnh tật, tai hoạ, ly hôn, '
-       'không hứa chắc tiền bạc. Không dùng dấu gạch ngang dài.')
+KHIA = ['tinh_cach', 'cong_viec', 'tien_bac', 'tinh_duyen', 'gia_dao', 'quy_nhan', 'suc_khoe', 'van_trinh']
+CAM = ('Viết tiếng Việt có dấu, lời thường, xưng hô "bạn". Nói thẳng và cân bằng như thầy xem tay có tâm: điều hay nói là hay, '
+       'điều dở nói rõ là dở, không nịnh, không biến điểm yếu thành lời khen, không doạ. Mỗi nhận xét phải dựa vào nét thật sự nhìn thấy '
+       '(ngắn, đứt, mờ, xích, chẻ nhánh, cong, dốc...); nét xấu theo dân gian thì nói dân gian xem là chưa tốt ở điểm nào. '
+       'Không phán tuổi thọ, bệnh cụ thể, tai hoạ, chết chóc, không nói chắc chuyện ly hôn hay mất tiền. Không dùng dấu gạch ngang dài.')
 P_TAY = '''Bạn là người xem chỉ tay theo lối dân gian Việt Nam. Ảnh được gửi là lòng bàn tay {ten} của người {gioi}, ngón tay hướng lên. Trên ảnh có kẻ lưới mờ màu lơ chia ảnh thành 10 cột, 10 hàng bằng nhau (mỗi ô = 0.1, có ghi số ở mép) để bạn đọc toạ độ; lưới không phải chỉ tay.
 Nhìn kỹ các đường có THẬT trong ảnh: sinh_dao, tri_dao, tam_dao, dinh_menh, hon_nhan, thai_duong. Đường nào không thấy rõ thì found=false và points rỗng, không bịa. Điểm phải nằm đúng trên nếp da.
 Trả về đúng một JSON, không chữ nào ngoài JSON:
-{{"palm":true,"quality":"good|ok|bad","problem":"nếu bad: vì sao, 1 câu ngắn","shape":"kim|moc|thuy|hoa|tho","lines":[{{"id":"...","found":true,"conf":0.0,"points":[[x,y] 5-8 điểm theo thứ tự dọc đường, tỉ lệ 0-1 theo cả ảnh],"seen":"điều nhìn thấy, 1 câu","meaning":"dân gian nói gì, 2 câu"}}]}}
+{{"palm":true,"quality":"good|ok|bad","problem":"nếu bad: vì sao, 1 câu ngắn","shape":"kim|moc|thuy|hoa|tho","lines":[{{"id":"...","found":true,"conf":0.0,"points":[[x,y] 5-8 điểm theo thứ tự dọc đường, tỉ lệ 0-1 theo cả ảnh],"seen":"điều nhìn thấy, 1 câu","meaning":"dân gian nói gì về nét này, 1-2 câu","good":"mặt tốt, 1 câu","watch":"mặt chưa tốt hoặc dễ vướng, 1 câu"}}]}}
 Liệt kê đủ 6 đường. palm=false nếu ảnh không phải lòng bàn tay. quality=bad chỉ khi không đọc nổi ba đường chính. ''' + CAM
 P_SO = '''Bạn là người xem chỉ tay theo lối dân gian Việt Nam. Dưới đây là điều đã đọc được trên hai bàn tay của một người {gioi}, tay thuận: {thuan}. Theo "nam tả nữ hữu", tay chính là tay {chinh} (phần trời cho), tay kia là phần tự gây dựng.
 TAY TRÁI: {trai}
 TAY PHẢI: {phai}
 Viết lời giải chung, chỉ dựa vào dữ liệu trên. Trả về đúng một JSON, không chữ nào ngoài JSON:
-{{"title":"câu tóm tắt dưới 8 từ","summary":"3 câu","compare":"3 câu, nêu cụ thể đường nào giống, đường nào khác giữa hai tay","work":"2-3 câu","love":"2-3 câu","money":"2-3 câu","advice":"1 câu"}}
+{{"title":"câu tóm tắt dưới 9 từ, có cả mặt mạnh lẫn mặt yếu","summary":"3 câu, có cả điểm sáng và điểm yếu","compare":"3 câu, nêu cụ thể đường nào giống, đường nào khác giữa hai tay","strong":["3 điểm mạnh, mỗi điểm 1 câu"],"weak":["3 điểm yếu, mỗi điểm 1 câu, nói thẳng"],"aspects":{{"<khía cạnh>":{{"level":"thuan|binh|luu_y","good":"1-2 câu mặt thuận","watch":"1-2 câu mặt chưa thuận"}}}},"advice":["3 việc cụ thể nên làm, mỗi việc 1 câu"]}}
+aspects đủ 8 khoá: tinh_cach (tính cách), cong_viec (công việc), tien_bac (tiền bạc), tinh_duyen (tình duyên), gia_dao (gia đình, con cái), quy_nhan (bạn bè, người giúp và người dễ gây phiền), suc_khoe (chỉ nói sức bền, nghỉ ngơi, nếp sống; không nêu bệnh), van_trinh (tiền vận, trung vận, hậu vận: lúc nào thuận, lúc nào vất vả).
+level chấm thật theo nét tay, không cho tất cả là thuan; khía cạnh thiếu dữ liệu thì để binh và nói rõ là ít dấu hiệu.
 ''' + CAM
 
 
@@ -92,11 +97,24 @@ def doc_tay(job, tay, raw, gioi):
             conf = float(x.get('conf') or 0)
         except (TypeError, ValueError):
             conf = 0
-        lines.append({'id': i, 'found': ok, 'conf': conf, 'points': pts if ok else [], 'seen': chu(x.get('seen')), 'meaning': chu(x.get('meaning'))})
+        lines.append({'id': i, 'found': ok, 'conf': conf, 'points': pts if ok else [], **{a: chu(x.get(a)) for a in ('seen', 'meaning', 'good', 'watch')}})
     if not any(l['found'] for l in lines[:3]):
         raise Loi('Chưa thấy rõ ba đường chính trong ảnh', tay)
     job['steps'][tay] = True
     return {'shape': chu(d.get('shape'), 10), 'lines': lines}
+
+
+def loi_giai(s):
+    def ds(v):
+        return [chu(x, 400) for x in (v if isinstance(v, list) else [v]) if x][:4]
+    a = s.get('aspects') if isinstance(s.get('aspects'), dict) else {}
+    kc = []
+    for k in KHIA:
+        x = a.get(k)
+        if isinstance(x, dict):
+            kc.append({'id': k, 'level': x.get('level') if x.get('level') in ('thuan', 'binh', 'luu_y') else 'binh',
+                       'good': chu(x.get('good')), 'watch': chu(x.get('watch'))})
+    return {**{k: chu(s.get(k)) for k in ('title', 'summary', 'compare')}, **{k: ds(s.get(k)) for k in ('strong', 'weak', 'advice')}, 'aspects': kc}
 
 
 def chay(job, anh, gioi, thuan):
@@ -106,10 +124,10 @@ def chay(job, anh, gioi, thuan):
             g = 'nam' if gioi == 'nam' else 'nữ'
             fs = {k: ex.submit(doc_tay, job, k, v, g) for k, v in anh.items()}
             tay = {k: f.result() for k, f in fs.items()}
-            gon = {k: json.dumps([{a: l[a] for a in ('id', 'found', 'conf', 'seen', 'meaning')} for l in v['lines']], ensure_ascii=False) for k, v in tay.items()}
+            gon = {k: json.dumps([{a: l[a] for a in ('id', 'found', 'conf', 'seen', 'meaning', 'good', 'watch')} for l in v['lines']], ensure_ascii=False) for k, v in tay.items()}
             s = ask(P_SO.format(gioi=g, thuan='trái' if thuan == 'trai' else 'phải', chinh='trái' if gioi == 'nam' else 'phải', **gon))
         job['steps']['so'] = True
-        job['result'] = {'tay': tay, **{k: chu(s.get(k)) for k in ('title', 'summary', 'compare', 'work', 'love', 'money', 'advice')}}
+        job['result'] = {'tay': tay, **loi_giai(s)}
         job['state'] = 'done'
     except Exception as e:
         job.update(state='fail', error=str(e) if isinstance(e, Loi) else 'Máy chủ gặp lỗi, thử lại nhé', tay=getattr(e, 'tay', None))
