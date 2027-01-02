@@ -10,6 +10,8 @@ import base64, hashlib, ipaddress, json, os, re, secrets, subprocess, sys, tempf
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import tuvi
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(ROOT, '.secrets', 'ai.json')))
 USAGE_F = os.path.join(ROOT, '.secrets', 'usage.json')
@@ -158,7 +160,7 @@ def chay(job, anh, gioi, thuan, muon=(), hoi=''):
         print('xong', job['state'], job.get('error', ''), int(time.time() - t), 's', file=sys.stderr, flush=True)
 
 
-def dung_luot(mang):
+def dung_luot(mang, loai=''):
     """Giữ một lượt trong ngày. Trả câu báo lỗi nếu hết lượt."""
     day = time.strftime('%Y-%m-%d')
     try:
@@ -167,13 +169,14 @@ def dung_luot(mang):
         u = {}
     if u.get('day') != day:
         u = {'day': day, 'n': 0}
-    m = u.setdefault('mang', {})
-    lim, rieng = CFG.get('daily_limit'), CFG.get('per_ip')
-    if lim and u['n'] >= lim:
+    m, n = u.setdefault('mang' + loai, {}), 'n' + loai
+    u.setdefault(n, 0)
+    lim, rieng = (CFG.get('tuvi_daily', 20), CFG.get('tuvi_per_ip', 3)) if loai else (CFG.get('daily_limit'), CFG.get('per_ip'))
+    if lim and u[n] >= lim:
         return 'Hôm nay đã hết lượt xem, mai quay lại nhé'
     if rieng and m.get(mang, 0) >= rieng:
         return 'Bạn đã xem hết lượt hôm nay, mai quay lại nhé'
-    u['n'] += 1; m[mang] = m.get(mang, 0) + 1
+    u[n] += 1; m[mang] = m.get(mang, 0) + 1
     json.dump(u, open(USAGE_F, 'w'))
 
 
@@ -205,6 +208,9 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/api/ping':
             return self.reply(200, {'ok': True})
+        if self.path.startswith('/api/tuvi/'):
+            v = tuvi.doc(self.path[10:])
+            return self.reply(200, tuvi.xem(v)) if v else self.reply(404, {'error': 'Không tìm thấy lượt xem này'})
         m = re.fullmatch(r'/api/job/([\w-]{20,40})', self.path)
         j = JOBS.get(m.group(1)) if m else None
         if not j:
@@ -213,6 +219,19 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         n = int(self.headers.get('Content-Length') or 0)
+        if self.path == '/api/laso' or self.path.startswith('/api/tuvi'):
+            if n > 20_000:
+                self.close_connection = True
+                return self.reply(413, {'error': 'Nội dung quá dài'})
+            try:
+                d = json.loads(self.rfile.read(n) or b'{}'); assert isinstance(d, dict)
+            except Exception:
+                return self.reply(400, {'error': 'Nội dung không hợp lệ'})
+            mang = self.mang()
+            def giu():
+                with MU:
+                    return dung_luot(mang, '_tuvi')
+            return self.reply(*tuvi.post(self.path, d, giu))
         if self.path != '/api/read':
             return self.reply(404, {'error': 'not found'})
         if n > 8_000_000:
@@ -246,10 +265,13 @@ class H(BaseHTTPRequestHandler):
         self.reply(200, {'id': i})
 
     def log_message(self, fmt, *a):
-        if '/api/job/' not in self.path if hasattr(self, 'path') else True:
+        if not re.match(r'/api/(job|tuvi)/', self.path) if hasattr(self, 'path') else True:
             sys.stderr.write('%s %s\n' % (time.strftime('%H:%M:%S'), fmt % a)); sys.stderr.flush()
 
 
+tuvi.ask, tuvi.chu = ask, chu
+
 if __name__ == '__main__':
+    tuvi.khoi_dong()
     port = int(sys.argv[sys.argv.index('--port') + 1]) if '--port' in sys.argv else 8110
     ThreadingHTTPServer(('127.0.0.1', port), H).serve_forever()

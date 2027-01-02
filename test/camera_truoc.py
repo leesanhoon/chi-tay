@@ -16,7 +16,7 @@ with sync_playwright() as p:
     for kieu in('thuong','mot','ban','lat','hong'):
         c=b.new_context(viewport=dict(zip(('width','height'),CO)),device_scale_factor=2,has_touch=True,is_mobile=True);g=c.new_page();er=[]
         g.on('pageerror',lambda e:er.append(str(e)));g.add_init_script(GIA.replace('__D__',json.dumps(D)).replace('__K__',kieu))
-        g.goto(U+'/#chup-trai');g.click('#doi:not([disabled])');g.wait_for_timeout(1300)
+        g.goto(U+'/chi-tay.html#chup-trai');g.click('#doi:not([disabled])');g.wait_for_timeout(1300)
         g.screenshot(path=f'{O}/{kieu}.png')
         if kieu=='hong':
             assert 'camera trước' in g.inner_text('.loi');g.click('#doi:not([disabled])');g.wait_for_timeout(500);assert g.inner_text('.loi')==''

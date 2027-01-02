@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.path.expanduser('~/.cache/ms-playwright/chromium-1254/chrome-linux64/chrome'),args=['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+os.path.abspath(CAM)])
     c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,permissions=['camera'],accept_downloads=True);g=c.new_page();er=[]
     g.on('pageerror',lambda e:er.append(str(e)));g.on('console',lambda m:er.append(m.text) if m.type=='error' else None)
-    g.goto(U+'/#ma=linkcu');g.wait_for_selector('.home');assert 'linkcu' not in g.url
+    g.goto(U+'/chi-tay.html#ma=linkcu');g.wait_for_selector('.home');assert 'linkcu' not in g.url
     g.click('text=Bắt đầu xem');[g.click(f'.chon label:has-text("{x}")') for x in('Tình duyên','Tiền bạc','Gia đình')];assert g.locator('form [type=checkbox]:disabled').count()==3;g.click('.chon label:has-text("Gia đình")');g.fill('#hoi','Tôi nên làm gì để vợ chồng bớt cãi nhau?');g.screenshot(path=O+'/1-form.png',full_page=True);g.click('text=Mở camera')
     t=time.time();tt=set()
     if F:
@@ -36,5 +36,5 @@ with sync_playwright() as p:
     for w in(390,820,1920):
         g.set_viewport_size({'width':w,'height':900})
         for r in('trang-chu','thong-tin','ket-qua'):
-            g.goto(U+'/#'+r);g.wait_for_timeout(200);x=g.evaluate('document.documentElement.scrollWidth-innerWidth');assert x<=0,(w,r,x)
+            g.goto(U+'/chi-tay.html#'+r);g.wait_for_timeout(200);x=g.evaluate('document.documentElement.scrollWidth-innerWidth');assert x<=0,(w,r,x)
     print('loi trang:',er);print('XONG');b.close()

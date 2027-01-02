@@ -115,7 +115,7 @@ ${kq.answers?.length?`<h2>Điều bạn muốn biết</h2>${kq.answers.map(a=>`<
 ${kq.strong?`<div class="manhyeu"><div><h2 class="tot">Điểm mạnh</h2><ul>${kq.strong.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h2 class="xau">Điểm yếu</h2><ul>${kq.weak.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`:''}
 <h2>So hai bàn tay</h2><p>${esc(kq.compare)}</p>
 ${doiThuong(kq)}
-<div class="row cuoi"><button class="btn" id="luu">Lưu thành ảnh</button><a class="btn phu" href="#thong-tin">Xem cho người khác</a></div><p class="note cuoi">Lời giải do AI viết theo quan niệm dân gian, xem cho vui. <button class="link" id="xoa">Xoá ảnh và kết quả khỏi máy này</button></p></div></section>`;
+${(()=>{try{const x=JSON.parse(localStorage.getItem("tuvi.ds"))?.[0];return x?`<p class="cuoi"><a class="lk" href="./#xem-${esc(x.id)}">Về lá số ${esc(x.ten)} để ghép chỉ tay</a></p>`:""}catch{return ""}})()}<div class="row cuoi"><button class="btn" id="luu">Lưu thành ảnh</button><a class="btn phu" href="#thong-tin">Xem cho người khác</a></div><p class="note cuoi">Lời giải do AI viết theo quan niệm dân gian, xem cho vui. <button class="link" id="xoa">Xoá ảnh và kết quả khỏi máy này</button></p></div></section>`;
  const lai=f=>{const y=scrollY;f();dung=[];man['ket-qua']();scrollTo(0,y)};
  $$('[data-l]').forEach(b=>b.onclick=()=>lai(()=>chon=b.dataset.l));$$('.tab button').forEach(b=>b.onclick=()=>lai(()=>tay=b.dataset.t));
  $('#xoa').onclick=()=>{kq=null;anh={};['ketqua','anh','viec'].forEach(kho.del);di('trang-chu')};
