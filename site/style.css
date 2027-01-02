@@ -35,13 +35,13 @@ main{flex:1;display:flex;flex-direction:column}
 @media(max-width:1100px){.viec{grid-template-columns:1fr;gap:22px}}
 @media(max-width:860px){.home{grid-template-columns:1fr;gap:22px;padding-top:4px}.home .hand{height:auto;width:min(64vw,420px);justify-self:center;order:-1}.home p{font-size:17px}.home .row{margin:22px 0 18px}.home .btn{width:100%}
 .cam,.cho,.kq{grid-template-columns:minmax(0,1fr);gap:20px;justify-items:stretch}.cam .hand,.cho .hand{height:auto;width:min(100%,56dvh);justify-self:center}.cam h1{margin-bottom:6px}.kt{margin:12px 0}.cam .btn,.duyet .btn{width:100%}.trai{position:static}.trai .hand{height:auto;width:100%}.doi{gap:12px}.doi figcaption{flex-direction:column;align-items:flex-start}.noi{padding-left:0}}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 .home h1 span{display:block;white-space:nowrap}.home h1{font-size:clamp(34px,4.3vw,76px)}.home .note a{color:inherit}
 @media(max-width:860px){.cam .hand{width:min(100%,41dvh)}.cam>div:last-child{display:flex;flex-direction:column}.cam .row{order:2;margin-top:12px;flex-wrap:nowrap}.cam .row .btn{padding:10px;font-size:16px}.cam .kt{order:3}}
 .hand video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.guong{position:absolute;inset:0}.soi .guong{transform:scaleX(-1)}.tat .guide{opacity:.35}
 .loi{color:#ffb59f;min-height:1.6em;margin-top:12px}.form .loi+.btn{margin-top:8px}
 .duyet em{display:block;font-style:normal;font-size:15px;color:#ffb59f}.dang{margin-top:12px}.ds{margin-top:0}.link{font:inherit;font-size:inherit}[hidden]{display:none!important}
-.quet::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--vang);top:0;animation:quet 3.2s ease-in-out infinite alternate}@keyframes quet{from{transform:translateY(0)}to{transform:translateY(min(74dvh,780px))}}
+.quet{overflow:hidden}.quet::after{content:"";position:absolute;inset:0;border-bottom:3px solid var(--vang);background:linear-gradient(transparent 72%,rgba(224,180,92,.28));animation:quet 2.8s ease-in-out infinite}@keyframes quet{from{transform:translateY(-100%)}85%,to{transform:translateY(0)}}
 @media(max-width:860px){.cam .row .btn{flex:1;width:auto;white-space:nowrap}.cam .loi{order:4;min-height:0}}
 .doicam{position:absolute;right:10px;top:10px;min-height:44px;padding:8px 14px;border:1px solid #7a6250;border-radius:8px;background:rgba(23,17,14,.82);font-weight:600;font-size:15px}.doicam:disabled{opacity:.5}
 .xuong path{fill:none;stroke:var(--trung);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.65}.xuong circle{fill:var(--trung)}.khop .xuong path{stroke:var(--vang);opacity:.9}.khop .xuong circle{fill:var(--vang)}.thay .guide{opacity:0}
@@ -52,3 +52,9 @@ main{flex:1;display:flex;flex-direction:column}
 .chonmay{margin:-4px 0 12px}.chon input:disabled+span{opacity:.45;cursor:default}.hoi{margin-top:30px;display:grid;gap:10px}.hoi label{font-weight:600}.hoi textarea{font:inherit;color:inherit;background:var(--nen2);border:1px solid #7a6250;border-radius:8px;padding:12px 16px;width:100%;resize:vertical}.hoi textarea::placeholder{color:var(--mo)}
 .dap{padding:0 0 24px;margin-bottom:24px;border-bottom:1px solid var(--vien)}.dap h3{font-size:23px;color:var(--vang);margin-bottom:8px}.dap h3::first-letter{text-transform:uppercase}.dap p+p{margin-top:10px}.dap .thang{font-size:20px;font-weight:600}.ten small{display:block;font:400 15px/1.4 'Be Vietnam Pro',sans-serif;color:var(--mo)}
 .chon span{padding:8px 12px;text-align:center;line-height:1.35}
+/* màn hình chờ */
+.ron::before,.chay b::after{content:"";display:inline-block;flex:none;width:.95em;height:.95em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.12em;animation:xoay .9s linear infinite}.ron::before{margin-right:.6em}.chay b::after{margin-left:.6em}@keyframes xoay{to{transform:rotate(1turn)}}
+.btn.ron:disabled{opacity:.85}.chay b{color:var(--vang)}.ok b{animation:bat .45s ease-out}@keyframes bat{from{opacity:0;transform:translateY(6px)}}
+.meo{min-height:1.6em;margin-top:4px}
+.xuong-chu{display:grid;gap:12px;margin-top:18px;max-width:520px}.xuong-chu i{height:14px;border-radius:7px;background:var(--vien);animation:tho 1.5s ease-in-out infinite alternate}.xuong-chu i:nth-child(2){width:88%;animation-delay:.25s}.xuong-chu i:nth-child(3){width:62%;animation-delay:.5s}@keyframes tho{from{opacity:.35}}
+.go{display:inline-flex;gap:5px;margin-left:10px}.go i{width:7px;height:7px;border-radius:50%;background:var(--vang);animation:nay 1.1s ease-in-out infinite}.go i:nth-child(2){animation-delay:.15s}.go i:nth-child(3){animation-delay:.3s}@keyframes nay{0%,60%,to{transform:none;opacity:.5}30%{transform:translateY(-6px);opacity:1}}
