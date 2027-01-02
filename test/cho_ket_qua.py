@@ -1,8 +1,8 @@
 """Màn hình chờ: kết quả giả, không gọi AI. Kiểm cả lúc một lần hỏi bị treo và lúc mất mạng.
-python test/cho_ket_qua.py <url> <kq.json của máy chủ: {"state":"done","result":...}>"""
+python test/cho_ket_qua.py <url> <kq.json: trả lời của máy chủ, hoặc chỉ phần result>"""
 import json,os,sys,time
 from playwright.sync_api import sync_playwright
-U,F=sys.argv[1:3];J=json.load(open(F));CH={'Access-Control-Allow-Origin':'*'}
+U,F=sys.argv[1:3];J=json.load(open(F));J=J if 'state' in J else {'state':'done','result':J};J.setdefault('steps',{'trai':True,'phai':True,'so':True});CH={'Access-Control-Allow-Origin':'*'}
 PX='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.path.expanduser('~/.cache/ms-playwright/chromium-1254/chrome-linux64/chrome'))
