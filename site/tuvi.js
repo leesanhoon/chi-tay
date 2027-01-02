@@ -9,6 +9,7 @@ const kho={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return nu
 let F=Object.assign({lich:'d',ngay:'',thang:'',nam:'',nhuan:false,gio:'',phut:0,gt:'',mien:'',canh:0,tinh:4,muon:[],hoi:''},kho.get('tuvi.nhap')),LS=null,D=null,tab='hoi',cung='Mệnh',lan=0;
 const luu=()=>kho.set('tuvi.nhap',F),di=h=>location.hash==='#'+h?mo():location.hash=h,ds=()=>kho.get('tuvi.ds')||[];
 const ngay=s=>s.slice(8)+'/'+s.slice(5,7),du=s=>ngay(s)+'/'+s.slice(0,4),nguoi=q=>`${q.q.gt==='nam'?'Nam':'Nữ'}, ${du(q.laso.duong)}`;
+const maMay=()=>{let m;try{m=localStorage.getItem('tuvi.may')}catch{}if(!/^[0-9a-f]{32}$/.test(m||'')){m=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('tuvi.may',m)}catch{}}return m};
 async function goi(d,b){let r;try{r=await fetch(API+d,{signal:AbortSignal.timeout?.(25000),...(b?{method:'POST',body:JSON.stringify(b),headers:{'Content-Type':'application/json'}}:{})})}catch{throw Error('Chưa nối được máy chủ. Bạn kiểm tra mạng rồi thử lại nhé')}
  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(j.error||'Máy chủ gặp lỗi, thử lại nhé'),{ma:r.status});return j}
 const canCu=a=>a?.length?`<details><summary>Dựa vào đâu?</summary><p>${a.map(x=>`${esc(x.cung)}: ${x.sao.map(esc).join(', ')}`).join('. ')}.</p></details>`:'';
@@ -47,7 +48,7 @@ kq(){const T={hoi:'Điều bạn hỏi',laso:'Lá số 12 cung',nam:'Năm '+D.la
  $$('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;$$('[data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));b.scrollIntoView({block:'nearest',inline:'center'});ve()});
  $('#chep').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(location.href);b.textContent='Đã chép link'}catch{prompt('Chép link này:',location.href)}};
  $('#xoa').onclick=async e=>{const b=e.target;if(!b.dataset.chac){b.dataset.chac=1;b.textContent='Bấm lần nữa để xoá hẳn';return}try{await goi(`/api/tuvi/${D.id}/xoa`,{})}catch(x){if(x.ma!==404){b.textContent=x.message;return}}kho.set('tuvi.ds',ds().filter(x=>x.id!==D.id));D=null;di('trang-chu')};ve()}};
-const gui=()=>({...F,ngay:+F.ngay,thang:+F.thang,nam:+F.nam,mien:+F.nam>=1946&&+F.nam<1976?F.mien:'bac'});
+const gui=()=>({...F,may:maMay(),ngay:+F.ngay,thang:+F.thang,nam:+F.nam,mien:+F.nam>=1946&&+F.nam<1976?F.mien:'bac'});
 function noiLai(){$$('[data-lai]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{D=await goi(`/api/tuvi/${D.id}/lai`,{});mo()}catch(x){b.disabled=false;const l=$('.loi');if(l)l.textContent=x.message}})}
 const ve=()=>{N[tab]();noiLai()};
 const N={

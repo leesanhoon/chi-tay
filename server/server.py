@@ -160,23 +160,19 @@ def chay(job, anh, gioi, thuan, muon=(), hoi=''):
         print('xong', job['state'], job.get('error', ''), int(time.time() - t), 's', file=sys.stderr, flush=True)
 
 
-def dung_luot(mang, loai=''):
-    """Giữ một lượt trong ngày. Trả câu báo lỗi nếu hết lượt."""
-    day = time.strftime('%Y-%m-%d')
+def dung_luot(may, loai='tay'):
+    """Giữ một lượt trong ngày cho thiết bị này (tử vi và chỉ tay đếm riêng). Trả câu báo nếu hết lượt."""
+    day, lim = time.strftime('%Y-%m-%d'), CFG.get('per_device', 3)
     try:
         u = json.load(open(USAGE_F))
     except (OSError, ValueError):
         u = {}
     if u.get('day') != day:
-        u = {'day': day, 'n': 0}
-    m, n = u.setdefault('mang' + loai, {}), 'n' + loai
-    u.setdefault(n, 0)
-    lim, rieng = (CFG.get('tuvi_daily', 20), CFG.get('tuvi_per_ip', 3)) if loai else (CFG.get('daily_limit'), CFG.get('per_ip'))
-    if lim and u[n] >= lim:
-        return 'Hôm nay đã hết lượt xem, mai quay lại nhé'
-    if rieng and m.get(mang, 0) >= rieng:
-        return 'Bạn đã xem hết lượt hôm nay, mai quay lại nhé'
-    u[n] += 1; m[mang] = m.get(mang, 0) + 1
+        u = {'day': day}
+    m = u.setdefault('may_' + loai, {})
+    if lim and m.get(may, 0) >= lim:
+        return f'Máy này đã xem đủ {lim} lượt hôm nay, mai quay lại nhé'
+    m[may] = m.get(may, 0) + 1
     json.dump(u, open(USAGE_F, 'w'))
 
 
@@ -205,6 +201,11 @@ class H(BaseHTTPRequestHandler):
             ip = ipaddress.ip_network((ip, 64), strict=False)
         return hashlib.sha256((time.strftime('%F') + MUOI + str(ip)).encode()).hexdigest()[:16]
 
+    def may(self, d):
+        """Mã ngẫu nhiên trình duyệt tự tạo; trang cũ chưa gửi mã thì tạm đếm theo mạng."""
+        x = d.get('may')
+        return x if isinstance(x, str) and re.fullmatch(r'[0-9a-f]{32}', x) else self.mang()
+
     def do_GET(self):
         if self.path == '/api/ping':
             return self.reply(200, {'ok': True})
@@ -227,10 +228,10 @@ class H(BaseHTTPRequestHandler):
                 d = json.loads(self.rfile.read(n) or b'{}'); assert isinstance(d, dict)
             except Exception:
                 return self.reply(400, {'error': 'Nội dung không hợp lệ'})
-            mang = self.mang()
+            may = self.may(d)
             def giu():
                 with MU:
-                    return dung_luot(mang, '_tuvi')
+                    return dung_luot(may, 'tuvi')
             return self.reply(*tuvi.post(self.path, d, giu))
         if self.path != '/api/read':
             return self.reply(404, {'error': 'not found'})
@@ -249,14 +250,14 @@ class H(BaseHTTPRequestHandler):
                 anh[k] = raw
         except Exception:
             return self.reply(400, {'error': 'Ảnh không hợp lệ'})
-        mang = self.mang()
+        may = self.may(d)
         with MU:
             now = time.time()
             for k in [k for k, v in JOBS.items() if now - v['t'] > 3600]:
                 del JOBS[k]
             if sum(v['state'] == 'run' for v in JOBS.values()) >= 6:
                 return self.reply(503, {'error': 'Đang có nhiều người xem, thử lại sau một phút'})
-            het = dung_luot(mang)
+            het = dung_luot(may)
             if het:
                 return self.reply(429, {'error': het})
             i = secrets.token_urlsafe(18)
